@@ -6,9 +6,9 @@
     <title>Universal Video Downloader</title>
     <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
 </head>
-<body class="bg-gray-900 text-white min-h-screen flex flex-col justify-center items-center p-4">
+<body class="bg-gray-950 text-white min-h-screen flex flex-col justify-center items-center p-4">
 
-    <div class="w-full max-w-md bg-gray-800 p-8 rounded-2xl shadow-2xl border border-gray-700">
+    <div class="w-full max-w-md bg-gray-900 p-8 rounded-2xl shadow-2xl border border-gray-800">
         <h1 class="text-3xl font-extrabold text-center mb-2 bg-gradient-to-r from-cyan-400 to-blue-500 bg-clip-text text-transparent">
             Social Downloader
         </h1>
@@ -18,32 +18,31 @@
             <input
                 type="url"
                 id="videoUrl"
-                placeholder="Yahan link paste karein..."
-                class="w-full px-4 py-3 rounded-lg bg-gray-700 border border-gray-600 text-white placeholder-gray-400 focus:outline-none focus:border-cyan-400"
+                placeholder="Yahan TikTok/Insta link paste karein..."
+                class="w-full px-4 py-3 rounded-lg bg-gray-800 border border-gray-700 text-white placeholder-gray-500 focus:outline-none focus:border-cyan-400 text-sm"
                 required
             >
             <button
                 type="submit"
                 id="submitBtn"
-                class="w-full py-3 bg-blue-600 hover:bg-blue-700 font-bold rounded-lg transition active:scale-95 cursor-pointer"
+                class="w-full py-3 bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-600 hover:to-blue-700 font-bold rounded-lg transition active:scale-95 cursor-pointer text-sm"
             >
                 Download Video
             </button>
         </form>
 
-        <p id="errorMessage" class="text-red-500 text-sm mt-4 text-center hidden"></p>
+        <p id="errorMessage" class="text-red-500 text-xs mt-4 text-center hidden"></p>
 
-        <!-- Result Box (Yeh pehle chupa hoga, video milne par samne aayega) -->
-        <div id="resultBox" class="mt-6 p-4 bg-gray-700/50 rounded-lg text-center hidden">
-            <p class="text-green-400 text-sm mb-3">Video Tayyar Hai!</p>
+        <div id="resultBox" class="mt-6 p-4 bg-gray-800/50 border border-emerald-500/20 rounded-lg text-center hidden">
+            <p class="text-emerald-400 text-sm font-semibold mb-3">Video Tayyar Hai!</p>
             <a
                 id="downloadLink"
                 href="#"
                 target="_blank"
-                download="video.mp4"
-                class="inline-block px-6 py-2 bg-green-500 hover:bg-green-600 text-black font-bold rounded-md transition"
+                rel="noreferrer"
+                class="inline-block w-full px-6 py-2.5 bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-md transition text-sm shadow-md"
             >
-                Click to Save Video
+                Click to Download MP4
             </a>
         </div>
     </div>
@@ -58,25 +57,46 @@
             const resultBox = document.getElementById('resultBox');
             const downloadLink = document.getElementById('downloadLink');
 
-            submitBtn.innerText = 'Processing...';
+            // Reset UI State
+            submitBtn.innerText = 'Searching Video...';
             submitBtn.disabled = true;
             errorMessage.classList.add('hidden');
             resultBox.classList.add('hidden');
 
             try {
-                // Yeh aik public downloader API hai jo link se video file nikalti hai
-                const apiEndpoint = `https://api.allorigins.win/get?url=${encodeURIComponent(videoUrl)}`;
-                const response = await fetch(apiEndpoint);
+                // Yeh ek powerful free open-source API hai jo TikTok aur baki platforms se direct video file nikalti hai
+                const apiURL = `https://api.cobalt.tools/api/json`;
                 
-                if (!response.ok) throw new Error();
+                const response = await fetch(apiURL, {
+                    method: 'POST',
+                    headers: {
+                        'Accept': 'application/json',
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        url: videoUrl,
+                        videoQuality: '720', // Best quality download
+                        filenamePattern: 'classic'
+                    })
+                });
 
-                // API se direct file link milne par download button active hoga
-                downloadLink.href = videoUrl; // Basic mapping, standard APIs direct download link return karti hain
-                resultBox.classList.remove('hidden');
+                const data = await response.json();
+
+                // Agar API kamyab ho jati hai aur direct download url deti hai
+                if (data && data.url) {
+                    downloadLink.href = data.url;
+                    resultBox.classList.remove('hidden');
+                } else if (data && data.text) {
+                    throw new Error(data.text);
+                } else {
+                    throw new Error('Video file nahi mil saki.');
+                }
+
             } catch (err) {
-                errorMessage.innerText = 'Video link process nahi ho saka. Sahi URL dalein.';
+                errorMessage.innerText = 'Masala aya! Sahi link dalein ya thodi der baad dobara koshish karein.';
                 errorMessage.classList.remove('hidden');
-            } {
+                console.error(err);
+            } finally {
                 submitBtn.innerText = 'Download Video';
                 submitBtn.disabled = false;
             }
